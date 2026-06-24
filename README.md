@@ -66,9 +66,35 @@ curl -L http://localhost:4000/v1/messages \
 
 ## Integrating with Claude Code
 
-You can use the local proxy either for a **single session** or configure it **persistently** as your default.
+You can use the local proxy for a **single session**, configure it **persistently** as your default, or use a **hybrid setup** that lets you easily switch back and forth.
 
-### Option A: Single Session (Environment Variables)
+### Option A: Hybrid Setup / Quick Switch (Recommended)
+This is the most flexible approach. By setting up a custom command in your shell profile (`~/.zshrc` or `~/.bashrc`), you can run `claude` normally to use Anthropic's official servers, or `claude-local` when you want to switch to your local LiteLLM proxy (e.g., if you run out of official tokens).
+
+Add this to your `~/.zshrc` or `~/.bashrc`:
+```bash
+# Run Claude Code using your local LiteLLM proxy
+claude-local() {
+  ANTHROPIC_BASE_URL="http://localhost:4000" \
+  ANTHROPIC_AUTH_TOKEN="sk-litellm-local" \
+  ANTHROPIC_MODEL="sonnet" \
+  ANTHROPIC_DEFAULT_OPUS_MODEL="claude-opus-4-8" \
+  ANTHROPIC_DEFAULT_SONNET_MODEL="claude-sonnet-4-6" \
+  ANTHROPIC_DEFAULT_HAIKU_MODEL="claude-haiku-4-5" \
+  CLAUDE_CODE_SUBAGENT_MODEL="claude-sonnet-4-6" \
+  CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1 \
+  CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 \
+  MAX_THINKING_TOKENS=0 \
+  claude "$@"
+}
+```
+
+Now you can run:
+- `claude` to use standard Anthropic servers.
+- `claude-local` to launch Claude Code using LiteLLM.
+- `claude-local --model gemini-3.5` to launch directly using a specific LiteLLM-routed model.
+
+### Option B: Single Session (Environment Variables)
 Run these export commands in your terminal before launching Claude Code:
 
 ```bash
@@ -87,7 +113,7 @@ export MAX_THINKING_TOKENS=0
 claude
 ```
 
-### Option B: Persistent Setup (Claude Code Settings)
+### Option C: Persistent Setup (Claude Code Settings)
 To avoid exporting environment variables every time, you can configure them directly inside Claude Code's global configuration file. 
 
 Add the following to your `~/.claude/settings.json` file:
