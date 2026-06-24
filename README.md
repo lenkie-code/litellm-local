@@ -194,3 +194,11 @@ curl http://localhost:4000/ping
 If you encounter errors regarding unrecognized payload parameters when using non-Anthropic models, ensure that:
 1. `drop_params: true` is set under `litellm_settings` in `config.yaml`.
 2. `MAX_THINKING_TOKENS=0` is exported or configured in your settings. This disables Anthropic-specific reasoning token fields that other API providers reject.
+
+### Agent Teams Failures / Crashes
+Claude Code has an experimental multi-agent "Teams" feature (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`). If you experience hangs, crashes, or subagents failing to coordinate when using a local proxy, this is due to several technical bottlenecks:
+1. **Strict Tool-Calling Formats**: Claude Code is built around Anthropic's tool-calling specification. When using OpenAI/Gemini through LiteLLM, LiteLLM must translate these schemas on the fly. Some models (like Gemini) can be highly restrictive about tool constraints, leading to schema errors (such as `allowed_function_names should be a subset of...`).
+2. **Instruction Compliance**: Subagent coordination relies on highly complex XML system prompts. Non-Claude models may struggle to follow these structural formatting constraints perfectly, causing the orchestrator to break or hang.
+3. **Concurrency Rate Limits**: Running teams spawns multiple agents simultaneously, causing a massive spike in Requests Per Minute (RPM) and Tokens Per Minute (TPM). This can trigger immediate API rate limits (`429 Too Many Requests`) on upstream providers, crashing subagents.
+
+**Recommendation**: If you wish to use teams, keep `CLAUDE_CODE_SUBAGENT_MODEL` pointed to an official Anthropic Sonnet model (which has native compatibility), or disable agent teams (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=0`) when using proxy-only setups.
